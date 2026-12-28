@@ -29,3 +29,30 @@ from {{ ref('stg_orders') }}
 
 ## Anti-patterns
 Logic in staging, no tests on keys, hard-coded databases, giant models, seeds for transactional data.
+
+## Architecture data flow
+
+```mermaid
+flowchart LR
+  S[Sources declared in YAML] --> B[(Bronze raw tables)]
+  B --> ST[staging stg_ views]
+  ST --> INT[intermediate int_ models]
+  INT --> M[marts fact/dim]
+  M --> G[(Gold)]
+  G --> BI[BI exposures]
+  T[dbt tests + freshness] -.-> ST
+  T -.-> M
+```
+
+**Components:** Ingestion (outside dbt) lands Bronze; dbt staging renames/casts 1:1, intermediate joins/dedupes (Silver logic), marts publish Gold fact/dim. Tests/freshness gate each layer; exposures document BI consumers.
+
+## Artifacts
+
+| Artifact | Description | Location | Owner | Lifecycle |
+|---|---|---|---|---|
+| Models | stg/int/mart SQL | models/ in Git | Analytics Engineering | PR review, slim CI |
+| Sources/seeds/snapshots | Declarations, reference, SCD2 | models/, seeds/, snapshots/ | Analytics Engineering | Versioned |
+| Tests | Generic + singular | schema YAML, tests/ | Analytics Engineering | Run in CI/prod job |
+| Macros/packages | Reused logic | macros/, packages.yml | Data Platform | Pinned versions |
+| Docs/exposures | Lineage, BI consumers | dbt docs site | Analytics Engineering | Published per release |
+| Jobs | dbt build schedule | dbt Cloud/orchestrator | Data Engineering | Monitored, artifacts retained |
