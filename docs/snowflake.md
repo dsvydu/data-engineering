@@ -26,3 +26,29 @@ when not matched then insert values (s.order_id, s.customer_id, s.order_date, s.
 
 ## Anti-patterns
 One warehouse for all workloads, ACCOUNTADMIN pipelines, clustering every table, no resource monitors.
+
+## Architecture data flow
+
+```mermaid
+flowchart LR
+  S[Sources: files, apps, CDC] --> SP[Snowpipe / COPY INTO stage]
+  SP --> B[(Bronze tables VARIANT)]
+  B --> ST[Streams + Tasks / Dynamic Tables]
+  ST --> SV[(Silver typed tables)]
+  SV --> G[(Gold star schema clustered)]
+  G --> BI[BI tools]
+  G --> SH[Secure data sharing]
+```
+
+**Components:** Snowpipe/COPY loads Bronze (VARIANT for JSON). Streams+Tasks or Dynamic Tables incrementally build Silver; Gold is clustered for BI pruning. Separate virtual warehouses isolate ETL/BI; RBAC, masking, and row access policies govern access.
+
+## Artifacts
+
+| Artifact | Description | Location | Owner | Lifecycle |
+|---|---|---|---|---|
+| Stages/pipes | Ingest definitions | Snowflake account, Git DDL | Data Engineering | IaC/migrations |
+| Tables/views | Bronze/Silver/Gold | Databases/schemas | Analytics Engineering | dbt/migrations, Time Travel |
+| Streams/Tasks/Dynamic Tables | CDC/ELT automation | Snowflake schemas | Data Engineering | Monitored, suspended in dev |
+| Warehouses/resource monitors | Compute + quotas | Account level | Data Platform | Auto-suspend, alerts |
+| Roles/policies | RBAC, masking, row access | Account level | Data Platform/Security | Reviewed quarterly |
+| Dashboards/shares | BI and sharing | BI tool / Snowflake sharing | BI team | Certified |
