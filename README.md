@@ -26,3 +26,13 @@ Sources (DB/API/files/stream) -> Bronze (raw, immutable, partitioned by ingest d
 
 ## Related
 See medallion-data-pipeline, data-architect, and data-reconciliation repos under dsvydu.
+
+## Technology guides
+- [Microsoft Fabric](docs/fabric.md)
+- [Azure Synapse](docs/synapse.md)
+- [Databricks](docs/databricks.md)
+- [PySpark](docs/pyspark.md)
+- [dbt](docs/dbt.md)
+- [Snowflake](docs/snowflake.md)
+- [Azure Data Factory (ADF)](docs/adf.md)
+- [Medallion Architecture Implementation Guide](docs/medallion-architecture.md)
