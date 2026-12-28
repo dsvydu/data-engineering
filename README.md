@@ -36,3 +36,4 @@ See medallion-data-pipeline, data-architect, and data-reconciliation repos under
 - [Snowflake](docs/snowflake.md)
 - [Azure Data Factory (ADF)](docs/adf.md)
 - [Medallion Architecture Implementation Guide](docs/medallion-architecture.md)
+- [Google Cloud (GCP)](docs/gcp.md)
