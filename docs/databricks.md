@@ -27,3 +27,31 @@ Lakehouse on Delta Lake, Unity Catalog governance, Workflows/Jobs, Delta Live Ta
 
 ## Anti-patterns
 All-purpose clusters for prod jobs, DBFS root storage, no Unity Catalog, tiny files, secrets in notebooks.
+
+## Architecture data flow
+
+```mermaid
+flowchart LR
+  S[Sources: files, DB CDC, Kafka] --> AL[Auto Loader / Structured Streaming]
+  AL --> B[(Bronze Delta - Unity Catalog)]
+  B --> DLT[DLT expectations / Workflows]
+  DLT -->|pass| SV[(Silver Delta)]
+  DLT -->|fail| X[Quarantine]
+  SV --> G[(Gold Delta)]
+  G --> WH[SQL Warehouse]
+  WH --> BI[BI dashboards]
+  G --> ML[MLflow models]
+```
+
+**Components:** Auto Loader/streaming ingest to Bronze Delta under Unity Catalog. DLT expectations or Workflow jobs gate promotion to Silver, quarantining failures. Gold serves SQL Warehouse/BI and MLflow. Job clusters, cluster policies, and Asset Bundles manage compute and CI/CD.
+
+## Artifacts
+
+| Artifact | Description | Location | Owner | Lifecycle |
+|---|---|---|---|---|
+| Workflows/Jobs | Orchestrated tasks, retries/alerts | Databricks workspace / Git | Data Engineering | Asset Bundles CI/CD |
+| Notebooks | Ingest/transform code | Git folders | Data Engineering | Code review, job-attached |
+| Delta tables | Bronze/Silver/Gold | Unity Catalog catalog.schema | Data Platform | OPTIMIZE/VACUUM, grants |
+| DLT pipelines | Declarative ETL + expectations | Workspace | Data Engineering | Versioned, monitored |
+| SQL dashboards | Gold consumption | Databricks SQL / BI tool | BI team | Certified, refresh SLA |
+| ML models | Trained models, registry | MLflow / Unity Catalog | Data Science | Versioned, promoted stages |
