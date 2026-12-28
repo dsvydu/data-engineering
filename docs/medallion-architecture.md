@@ -35,3 +35,33 @@ Row/key counts and amount sums per layer and partition; missing/extra/duplicate 
 
 ## Anti-patterns
 Business logic in Bronze, BI directly on Bronze, hand-edits in Gold, full reloads hiding CDC bugs, no quarantine, float money.
+
+## Architecture data flow
+
+```mermaid
+flowchart LR
+  S[Sources] --> I[Ingest: ADF/Fabric/Auto Loader/Snowpipe]
+  I --> B[(Bronze raw immutable)]
+  B --> Q{Quality gates}
+  Q -->|pass| SV[(Silver clean conformed)]
+  Q -->|fail| X[Quarantine]
+  SV --> G[(Gold star schema)]
+  G --> SM[Semantic model]
+  SM --> BI[BI dashboards]
+  G --> ML[ML / reverse ETL]
+  R[Reconciliation] -.-> B
+  R -.-> SV
+  R -.-> G
+```
+
+**Components:** Ingestion lands raw Bronze with metadata; quality gates promote to Silver or quarantine; Gold star schema feeds semantic model/BI and ML. Reconciliation compares counts/amounts/keys across every layer.
+
+## Artifacts
+
+| Artifact | Description | Location | Owner | Lifecycle |
+|---|---|---|---|---|
+| Ingest pipelines | Source to Bronze | ADF/Fabric/Databricks | Data Engineering | CI/CD, monitored |
+| Bronze/Silver/Gold tables | Layered Delta/warehouse tables | Lakehouse/catalog | Data Platform | Retention, OPTIMIZE/VACUUM |
+| Transform notebooks/models | Silver/Gold logic | Git, dbt/PySpark | Analytics Engineering | PR review, tests |
+| Quality/recon checks | Gates and reports | checks/, pipeline tasks | Data Engineering | Alerting, evidence retained |
+| Semantic models/dashboards | BI consumption | Power BI/BI workspace | BI team | Certified, refresh SLA |
