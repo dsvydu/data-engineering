@@ -27,3 +27,29 @@ gold = silver.groupBy('order_date','status').agg(F.count('*').alias('orders'), F
 
 ## Anti-patterns
 collect() to driver, Python loops over rows, inferSchema, tiny partitions, UDF for built-in logic, no checkpoint in streaming.
+
+## Architecture data flow
+
+```mermaid
+flowchart LR
+  S[Sources: files, Kafka, JDBC] --> R[Spark read: explicit schema]
+  R --> B[(Bronze Delta/Parquet)]
+  B --> T[PySpark transforms: filter, join, dedupe]
+  T --> SV[(Silver)]
+  SV --> A[Aggregations / window functions]
+  A --> G[(Gold)]
+  G --> BI[BI / SQL endpoint]
+  G --> ML[ML features]
+```
+
+**Components:** Spark reads with explicit schema and predicate pushdown into Bronze. DataFrame transforms (broadcast joins, AQE, skew handling) produce Silver; aggregations build Gold for BI/ML. Structured Streaming uses checkpoints/watermarks for exactly-once-style sinks.
+
+## Artifacts
+
+| Artifact | Description | Location | Owner | Lifecycle |
+|---|---|---|---|---|
+| PySpark jobs/notebooks | Batch/stream transforms | Git / workspace | Data Engineering | CI tests, scheduled jobs |
+| Delta tables | Bronze/Silver/Gold | Lakehouse/catalog | Data Platform | OPTIMIZE/VACUUM |
+| Streaming checkpoints | Offsets/state | Cloud storage | Data Engineering | Per-query, retained |
+| UDFs/libraries | Shared functions | Wheel/package repo | Data Platform | Versioned releases |
+| Dashboards | Gold consumption | BI workspace | BI team | Certified |
