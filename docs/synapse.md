@@ -31,3 +31,29 @@ SELECT order_id, customer_id, order_date, amount FROM silver.orders;
 
 ## Anti-patterns
 ROUND_ROBIN large facts, row-by-row inserts, no statistics maintenance, always-on max DWU, secrets in linked services.
+
+## Architecture data flow
+
+```mermaid
+flowchart LR
+  S[Sources: DB, API, files] --> P[Synapse Pipelines / ADF]
+  P --> B[(Bronze: ADLS Gen2 Parquet/Delta)]
+  B --> SP[Spark pools / serverless SQL]
+  SP --> SV[(Silver: conformed tables)]
+  SV --> D[Dedicated SQL pool]
+  D --> G[(Gold: star schema)]
+  G --> BI[Power BI]
+  B -.->|OPENROWSET| SV
+```
+
+**Components:** Pipelines ingest to Bronze in ADLS Gen2. Spark pools and serverless SQL clean/conform to Silver; the dedicated SQL pool (HASH-distributed, columnstore) serves Gold star schema to Power BI. Managed identity, private endpoints, and Purview provide security/lineage.
+
+## Artifacts
+
+| Artifact | Description | Location | Owner | Lifecycle |
+|---|---|---|---|---|
+| Ingest pipelines | Metadata-driven copy, watermark | Synapse workspace / Git | Data Engineering | CI/CD dev-test-prod, versioned |
+| Spark notebooks | Silver transforms | Workspace notebooks / Git | Data Engineering | Code review, scheduled jobs |
+| Dedicated SQL objects | Gold facts/dims, stored procs | Dedicated SQL pool | Analytics Engineering | Migrations, pause off-hours |
+| Serverless views | Lake exploration, CETAS | Serverless SQL pool | Data Engineering | Reviewed, cost-monitored |
+| Power BI datasets/reports | Gold consumption | Power BI workspace | BI team | Certified, refresh SLA |
