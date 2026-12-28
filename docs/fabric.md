@@ -32,3 +32,20 @@ silver.write.format('delta').mode('overwrite').saveAsTable('silver_orders')
 
 ## Anti-patterns
 Single workspace for everything, copying data instead of shortcuts, DirectQuery over unoptimized tables, no capacity monitoring, secrets in notebooks.
+
+## Architecture data flow
+
+```mermaid
+flowchart LR
+  S[Sources: DB, API, files, events] --> I[Ingest: Data Factory / Eventstream]
+  I --> B[(Bronze Lakehouse - OneLake Delta)]
+  B --> Q{Quality checks}
+  Q -->|pass| SV[(Silver Lakehouse/Warehouse)]
+  Q -->|fail| X[Quarantine + alert]
+  SV --> G[(Gold star schema)]
+  G --> M[Direct Lake semantic model]
+  M --> BI[Power BI / reports]
+  G --> SQL[Warehouse SQL endpoint]
+```
+
+**Components:** Sources land unchanged in Bronze on OneLake via Data Factory/Eventstream. Spark notebooks or Warehouse SQL clean/conform into Silver, gated by quality checks with quarantine on failure. Gold holds the star schema; a Direct Lake semantic model serves Power BI without import copies, while the SQL endpoint serves ad-hoc SQL. Shortcuts avoid duplicating data across workspaces; Purview/Entra ID govern access and lineage.
