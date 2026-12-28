@@ -20,3 +20,30 @@ Lookup watermark -> Copy source WHERE updated_at > watermark AND updated_at <= w
 
 ## Anti-patterns
 Hard-coded dates/connections, full reload daily, watermark updated before success, secrets in parameters, unbounded ForEach parallelism.
+
+## Architecture data flow
+
+```mermaid
+flowchart LR
+  S[Sources on-prem/cloud] --> IR[Integration Runtime]
+  IR --> CP[ADF Copy / Data Flow]
+  CP --> B[(Bronze ADLS Gen2)]
+  B --> NB[Databricks/Spark/SQL activity]
+  NB --> SV[(Silver)]
+  SV --> G[(Gold warehouse/lakehouse)]
+  G --> BI[Power BI]
+  CT[Control table watermarks] -.-> CP
+```
+
+**Components:** Self-hosted/Azure IR connects sources; metadata-driven Copy/Data Flow lands Bronze partitioned by ingest date. Notebook/SQL activities build Silver/Gold. Control table drives incremental windows; watermark updates only on success, with retries/alerts.
+
+## Artifacts
+
+| Artifact | Description | Location | Owner | Lifecycle |
+|---|---|---|---|---|
+| Pipelines/activities | Ingest/orchestration | ADF factory / Git | Data Engineering | ARM/Bicep CI/CD |
+| Linked services/datasets | Connections/schemas | ADF factory | Data Platform | Parameterized per env |
+| Triggers | Schedule/event/tumbling | ADF factory | Data Engineering | Stop/start on deploy |
+| Integration runtimes | Connectivity compute | Azure/on-prem | Data Platform | Patched, scaled, monitored |
+| Control tables | Watermarks/config | Azure SQL | Data Engineering | Audited changes |
+| Dashboards | Gold consumption | Power BI | BI team | Certified |
