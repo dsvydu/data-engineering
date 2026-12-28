@@ -49,3 +49,14 @@ flowchart LR
 ```
 
 **Components:** Sources land unchanged in Bronze on OneLake via Data Factory/Eventstream. Spark notebooks or Warehouse SQL clean/conform into Silver, gated by quality checks with quarantine on failure. Gold holds the star schema; a Direct Lake semantic model serves Power BI without import copies, while the SQL endpoint serves ad-hoc SQL. Shortcuts avoid duplicating data across workspaces; Purview/Entra ID govern access and lineage.
+
+## Artifacts
+
+| Artifact | Description | Location | Owner | Lifecycle |
+|---|---|---|---|---|
+| Data Factory pipelines/Dataflows | Ingest to Bronze | Fabric workspace / Git | Data Engineering | Deployment pipelines dev-test-prod |
+| Notebooks | Spark Silver/Gold transforms | Workspace / Git | Data Engineering | Code review, scheduled |
+| Lakehouse/Warehouse tables | Bronze/Silver/Gold Delta/T-SQL | OneLake workspaces | Data Platform | OPTIMIZE/V-Order, retention |
+| Semantic models | Direct Lake measures/RLS | Power BI workspace | BI team | Certified, deployment pipelines |
+| Reports/dashboards | Consumption | Power BI workspace | BI team | Refresh SLA, endorsement |
+| Eventstreams/Eventhouses | Real-time ingest/query | Fabric workspace | Data Engineering | Monitored, retention policy |
